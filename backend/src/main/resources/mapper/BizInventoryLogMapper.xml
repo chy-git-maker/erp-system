@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.erp.mapper.BizInventoryLogMapper">
+    <insert id="insert" useGeneratedKeys="true" keyProperty="id">
+        INSERT INTO biz_inventory_log (warehouse_id, product_id, biz_type, biz_no, biz_detail_id, quantity_change, quantity_after, cost_price, amount_change, amount_after, biz_date)
+        VALUES (#{warehouseId}, #{productId}, #{bizType}, #{bizNo}, #{bizDetailId}, #{quantityChange}, #{quantityAfter}, #{costPrice}, #{amountChange}, #{amountAfter}, #{bizDate})
+    </insert>
+    <!-- 仅展示采购管理(入库)、销售管理(出库)、库存管理(调拨)相关流水 -->
+    <select id="selectPage" resultType="com.erp.entity.BizInventoryLog">
+        SELECT l.*, w.warehouse_name, p.product_name, p.product_code,
+               COALESCE(po.order_no, so.order_no, t.transfer_no) AS related_order_no
+        FROM biz_inventory_log l
+        LEFT JOIN biz_warehouse w ON l.warehouse_id = w.id
+        LEFT JOIN biz_product p ON l.product_id = p.id
+        LEFT JOIN biz_purchase_inbound pi ON pi.inbound_no = l.biz_no AND l.biz_type = 'purchase_inbound' AND pi.deleted = 0
+        LEFT JOIN biz_purchase_order po ON po.id = pi.purchase_order_id AND po.deleted = 0
+        LEFT JOIN biz_sales_outbound ob ON ob.outbound_no = l.biz_no AND l.biz_type = 'sales_outbound' AND ob.deleted = 0
+        LEFT JOIN biz_sales_order so ON so.id = ob.sales_order_id AND so.deleted = 0
+        LEFT JOIN biz_transfer_order t ON t.transfer_no = l.biz_no AND l.biz_type IN ('transfer_in','transfer_out') AND t.deleted = 0
+        WHERE l.biz_type IN ('purchase_inbound','sales_outbound','transfer_in','transfer_out')
+        <if test="warehouseId != null">AND l.warehouse_id = #{warehouseId}</if>
+        <if test="productId != null">AND l.product_id = #{productId}</if>
+        <if test="bizType != null and bizType != ''">AND l.biz_type = #{bizType}</if>
+        <if test="bizNo != null and bizNo != ''">AND l.biz_no LIKE CONCAT('%',#{bizNo},'%')</if>
+        <if test="relatedOrderNo != null and relatedOrderNo != ''">AND (po.order_no LIKE CONCAT('%',#{relatedOrderNo},'%') OR so.order_no LIKE CONCAT('%',#{relatedOrderNo},'%') OR t.transfer_no LIKE CONCAT('%',#{relatedOrderNo},'%'))</if>
+        ORDER BY l.id DESC
+    </select>
+</mapper>

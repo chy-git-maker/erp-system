@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.erp.mapper.BizFundAccountMapper">
+    <insert id="insert" useGeneratedKeys="true" keyProperty="id">
+        INSERT INTO biz_fund_account (account_code, account_name, account_type, bank_name, bank_account, balance, status, remark, create_by, deleted)
+        VALUES (#{accountCode}, #{accountName}, #{accountType}, #{bankName}, #{bankAccount}, #{balance}, #{status}, #{remark}, #{createBy}, 0)
+    </insert>
+    <!-- 编辑账户：不更新 balance，余额仅由资金流水汇总决定（与资金流水模块一致） -->
+    <update id="updateById">
+        UPDATE biz_fund_account SET account_name=#{accountName}, bank_name=#{bankName}, bank_account=#{bankAccount}, status=#{status}, remark=#{remark}, update_by=#{updateBy}, update_time=NOW() WHERE id=#{id} AND deleted=0
+    </update>
+    <update id="updateBalance">
+        UPDATE biz_fund_account SET balance = #{balance}, update_time = NOW() WHERE id = #{id} AND deleted = 0
+    </update>
+    <select id="selectById" resultType="com.erp.entity.BizFundAccount">SELECT * FROM biz_fund_account WHERE id=#{id} AND deleted=0</select>
+    <select id="selectByAccountCode" resultType="com.erp.entity.BizFundAccount">SELECT * FROM biz_fund_account WHERE account_code=#{accountCode} AND deleted=0 LIMIT 1</select>
+    <select id="selectPage" resultType="com.erp.entity.BizFundAccount">
+        SELECT a.*,
+        (SELECT COUNT(*) FROM biz_purchase_payment p WHERE p.fund_account_id = a.id AND p.deleted = 0) AS payment_count,
+        (SELECT COUNT(*) FROM biz_sales_receipt r WHERE r.fund_account_id = a.id AND r.deleted = 0) AS receipt_count,
+        (SELECT COUNT(*) FROM biz_fund_transfer t WHERE (t.out_account_id = a.id OR t.in_account_id = a.id) AND t.deleted = 0) AS transfer_count,
+        (SELECT COUNT(*) FROM biz_reconciliation c WHERE c.fund_account_id = a.id AND c.deleted = 0) AS reconciliation_count
+        FROM biz_fund_account a WHERE a.deleted=0
+        <if test="accountType != null and accountType != ''">AND a.account_type=#{accountType}</if>
+        <if test="status != null">AND a.status=#{status}</if>
+        ORDER BY a.id DESC
+    </select>
+    <select id="selectAll" resultType="com.erp.entity.BizFundAccount">SELECT * FROM biz_fund_account WHERE deleted=0 AND status=1 ORDER BY id</select>
+    <select id="selectCount" resultType="int">SELECT COUNT(*) FROM biz_fund_account WHERE deleted=0</select>
+    <update id="deleteById">UPDATE biz_fund_account SET deleted=1 WHERE id=#{id}</update>
+</mapper>

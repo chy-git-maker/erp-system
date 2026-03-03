@@ -1,0 +1,56 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.erp.mapper.SysDeptMapper">
+    <resultMap id="BaseResultMap" type="com.erp.entity.SysDept">
+        <id column="id" property="id"/>
+        <result column="parent_id" property="parentId"/>
+        <result column="dept_name" property="deptName"/>
+        <result column="sort_order" property="sortOrder"/>
+        <result column="leader" property="leader"/>
+        <result column="phone" property="phone"/>
+        <result column="status" property="status"/>
+    </resultMap>
+    <insert id="insert" useGeneratedKeys="true" keyProperty="id">
+        INSERT INTO sys_dept (parent_id, dept_name, sort_order, leader, phone, status, create_by, deleted)
+        VALUES (#{parentId}, #{deptName}, #{sortOrder}, #{leader}, #{phone}, #{status}, #{createBy}, 0)
+    </insert>
+    <update id="updateById">
+        UPDATE sys_dept
+        <set>
+            <if test="parentId != null">parent_id = #{parentId},</if>
+            <if test="deptName != null">dept_name = #{deptName},</if>
+            <if test="sortOrder != null">sort_order = #{sortOrder},</if>
+            <if test="leader != null">leader = #{leader},</if>
+            <if test="phone != null">phone = #{phone},</if>
+            <if test="status != null">status = #{status},</if>
+            update_by = #{updateBy}, update_time = NOW()
+        </set>
+        WHERE id = #{id} AND deleted = 0
+    </update>
+    <select id="selectById" resultMap="BaseResultMap">
+        SELECT * FROM sys_dept WHERE id = #{id} AND deleted = 0
+    </select>
+    <select id="selectByParentId" resultMap="BaseResultMap">
+        SELECT * FROM sys_dept WHERE parent_id = #{parentId} AND deleted = 0 AND status = 1 ORDER BY sort_order, id
+    </select>
+    <select id="selectByParentIdAndName" resultMap="BaseResultMap">
+        SELECT * FROM sys_dept WHERE deleted = 0 AND parent_id = #{parentId} AND dept_name = #{deptName}
+        <if test="excludeId != null">AND id != #{excludeId}</if>
+        LIMIT 1
+    </select>
+    <select id="selectAll" resultMap="BaseResultMap">
+        SELECT * FROM sys_dept WHERE deleted = 0 ORDER BY sort_order, id
+    </select>
+    <select id="selectDeptIdsByRoleId" resultType="long">
+        SELECT dept_id FROM sys_role_dept WHERE role_id = #{roleId}
+    </select>
+    <update id="deleteById">
+        UPDATE sys_dept SET deleted = 1 WHERE id = #{id}
+    </update>
+    <delete id="deleteRoleDeptByRoleId">
+        DELETE FROM sys_role_dept WHERE role_id = #{roleId}
+    </delete>
+    <insert id="insertRoleDept">
+        INSERT INTO sys_role_dept (role_id, dept_id) VALUES (#{roleId}, #{deptId})
+    </insert>
+</mapper>

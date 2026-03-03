@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.erp.mapper.SysConfigMapper">
+    <insert id="insert" useGeneratedKeys="true" keyProperty="id">
+        INSERT INTO sys_config (config_key, config_value, config_name, remark) VALUES (#{configKey}, #{configValue}, #{configName}, #{remark})
+    </insert>
+    <update id="updateById">
+        UPDATE sys_config SET config_value=#{configValue}, config_name=#{configName}, remark=#{remark}, update_time=NOW() WHERE id=#{id} AND deleted=0
+    </update>
+    <select id="selectById" resultType="com.erp.entity.SysConfig">SELECT * FROM sys_config WHERE id=#{id} AND deleted=0</select>
+    <select id="selectByKey" resultType="com.erp.entity.SysConfig">SELECT * FROM sys_config WHERE config_key=#{configKey} AND deleted=0 LIMIT 1</select>
+    <select id="selectAll" resultType="com.erp.entity.SysConfig">
+        SELECT * FROM sys_config WHERE deleted=0
+        <if test="configKey != null and configKey != ''">AND config_key LIKE CONCAT('%',#{configKey},'%')</if>
+        ORDER BY id
+    </select>
+    <update id="deleteById">UPDATE sys_config SET deleted=1 WHERE id=#{id}</update>
+</mapper>

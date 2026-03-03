@@ -1,0 +1,70 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.erp.mapper.BizPurchaseOrderMapper">
+    <resultMap id="BaseResultMap" type="com.erp.entity.BizPurchaseOrder">
+        <id column="id" property="id"/>
+        <result column="order_no" property="orderNo"/>
+        <result column="supplier_id" property="supplierId"/>
+        <result column="warehouse_id" property="warehouseId"/>
+        <result column="order_date" property="orderDate"/>
+        <result column="total_amount" property="totalAmount"/>
+        <result column="paid_amount" property="paidAmount"/>
+        <result column="inbound_total_amount" property="inboundTotalAmount"/>
+        <result column="status" property="status"/>
+        <result column="remark" property="remark"/>
+        <result column="supplier_name" property="supplierName"/>
+        <result column="warehouse_name" property="warehouseName"/>
+    </resultMap>
+    <insert id="insert" useGeneratedKeys="true" keyProperty="id">
+        INSERT INTO biz_purchase_order (order_no, supplier_id, warehouse_id, order_date, total_amount, paid_amount, status, remark, create_by, deleted)
+        VALUES (#{orderNo}, #{supplierId}, #{warehouseId}, #{orderDate}, #{totalAmount}, #{paidAmount}, #{status}, #{remark}, #{createBy}, 0)
+    </insert>
+    <!-- 编辑订单：不更新 paid_amount、status，总金额由明细重算后写入 -->
+    <update id="updateById">
+        UPDATE biz_purchase_order SET supplier_id=#{supplierId}, warehouse_id=#{warehouseId}, order_date=#{orderDate}, total_amount=#{totalAmount}, remark=#{remark}, update_by=#{updateBy}, update_time=NOW() WHERE id=#{id} AND deleted=0
+    </update>
+    <select id="selectById" resultMap="BaseResultMap">
+        SELECT o.*, s.supplier_name, w.warehouse_name,
+        (SELECT COALESCE(SUM(i.total_amount), 0) FROM biz_purchase_inbound i WHERE i.purchase_order_id = o.id AND i.deleted = 0 AND i.status = 'confirmed') AS inbound_total_amount
+        FROM biz_purchase_order o
+        LEFT JOIN biz_supplier s ON o.supplier_id = s.id
+        LEFT JOIN biz_warehouse w ON o.warehouse_id = w.id
+        WHERE o.id=#{id} AND o.deleted=0
+    </select>
+    <select id="selectPage" resultMap="BaseResultMap">
+        SELECT o.*, s.supplier_name, w.warehouse_name,
+        (SELECT COALESCE(SUM(i.total_amount), 0) FROM biz_purchase_inbound i WHERE i.purchase_order_id = o.id AND i.deleted = 0 AND i.status = 'confirmed') AS inbound_total_amount
+        FROM biz_purchase_order o
+        LEFT JOIN biz_supplier s ON o.supplier_id = s.id
+        LEFT JOIN biz_warehouse w ON o.warehouse_id = w.id
+        WHERE o.deleted=0
+        <if test="orderNo != null and orderNo != ''">AND o.order_no LIKE CONCAT('%',#{orderNo},'%')</if>
+        <if test="supplierId != null">AND o.supplier_id=#{supplierId}</if>
+        <if test="status != null and status != ''">AND o.status=#{status}</if>
+        ORDER BY o.id DESC
+    </select>
+    <update id="updateStatus">
+        UPDATE biz_purchase_order SET status=#{status}, update_by=#{updateBy}, update_time=NOW() WHERE id=#{id} AND deleted=0
+    </update>
+    <!-- 回写已付金额：以采购入库已确认金额为上限，保证 0 <= paid_amount <= 入库总金额 -->
+    <update id="addPaidAmount">
+        UPDATE biz_purchase_order o
+        SET o.paid_amount = LEAST(GREATEST(COALESCE(o.paid_amount,0) + #{amount}, 0),
+            (SELECT COALESCE(SUM(i.total_amount), 0) FROM biz_purchase_inbound i WHERE i.purchase_order_id = o.id AND i.deleted = 0 AND i.status = 'confirmed'))
+        WHERE o.id = #{orderId} AND o.deleted = 0
+    </update>
+    <update id="deleteById">UPDATE biz_purchase_order SET deleted=1 WHERE id=#{id}</update>
+    <insert id="insertDetail" useGeneratedKeys="true" keyProperty="id">
+        INSERT INTO biz_purchase_order_detail (order_id, product_id, quantity, inbound_quantity, price, amount, remark, deleted)
+        VALUES (#{orderId}, #{productId}, #{quantity}, #{inboundQuantity}, #{price}, #{amount}, #{remark}, 0)
+    </insert>
+    <update id="updateDetail">
+        UPDATE biz_purchase_order_detail SET quantity=#{quantity}, price=#{price}, amount=#{amount}, remark=#{remark}, update_time=NOW() WHERE id=#{id} AND deleted=0
+    </update>
+    <select id="selectDetailsByOrderId" resultType="com.erp.entity.BizPurchaseOrderDetail">
+        SELECT d.*, p.product_name, p.product_code, p.unit FROM biz_purchase_order_detail d
+        LEFT JOIN biz_product p ON d.product_id = p.id
+        WHERE d.order_id=#{orderId} AND d.deleted=0 ORDER BY d.id
+    </select>
+    <update id="deleteDetailsByOrderId">UPDATE biz_purchase_order_detail SET deleted=1 WHERE order_id=#{orderId}</update>
+</mapper>

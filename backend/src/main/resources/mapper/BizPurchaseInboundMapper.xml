@@ -1,0 +1,57 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.erp.mapper.BizPurchaseInboundMapper">
+    <resultMap id="BaseResultMap" type="com.erp.entity.BizPurchaseInbound">
+        <id column="id" property="id"/>
+        <result column="inbound_no" property="inboundNo"/>
+        <result column="purchase_order_id" property="purchaseOrderId"/>
+        <result column="supplier_id" property="supplierId"/>
+        <result column="warehouse_id" property="warehouseId"/>
+        <result column="inbound_date" property="inboundDate"/>
+        <result column="total_amount" property="totalAmount"/>
+        <result column="status" property="status"/>
+        <result column="remark" property="remark"/>
+        <result column="supplier_name" property="supplierName"/>
+        <result column="warehouse_name" property="warehouseName"/>
+    </resultMap>
+    <insert id="insert" useGeneratedKeys="true" keyProperty="id">
+        INSERT INTO biz_purchase_inbound (inbound_no, purchase_order_id, supplier_id, warehouse_id, inbound_date, total_amount, status, remark, create_by, deleted)
+        VALUES (#{inboundNo}, #{purchaseOrderId}, #{supplierId}, #{warehouseId}, #{inboundDate}, #{totalAmount}, #{status}, #{remark}, #{createBy}, 0)
+    </insert>
+    <update id="updateById">
+        UPDATE biz_purchase_inbound SET supplier_id=#{supplierId}, warehouse_id=#{warehouseId}, inbound_date=#{inboundDate}, total_amount=#{totalAmount}, status=#{status}, remark=#{remark}, update_by=#{updateBy}, update_time=NOW() WHERE id=#{id} AND deleted=0
+    </update>
+    <select id="selectById" resultMap="BaseResultMap">
+        SELECT i.*, s.supplier_name, w.warehouse_name FROM biz_purchase_inbound i
+        LEFT JOIN biz_supplier s ON i.supplier_id = s.id
+        LEFT JOIN biz_warehouse w ON i.warehouse_id = w.id
+        WHERE i.id=#{id} AND i.deleted=0
+    </select>
+    <select id="selectPage" resultMap="BaseResultMap">
+        SELECT i.*, s.supplier_name, w.warehouse_name FROM biz_purchase_inbound i
+        LEFT JOIN biz_supplier s ON i.supplier_id = s.id
+        LEFT JOIN biz_warehouse w ON i.warehouse_id = w.id
+        LEFT JOIN biz_purchase_order o ON i.purchase_order_id = o.id AND o.deleted = 0
+        WHERE i.deleted=0
+        AND (i.purchase_order_id IS NULL OR o.paid_amount > 0)
+        <if test="inboundNo != null and inboundNo != ''">AND i.inbound_no LIKE CONCAT('%',#{inboundNo},'%')</if>
+        <if test="supplierId != null">AND i.supplier_id=#{supplierId}</if>
+        <if test="status != null and status != ''">AND i.status=#{status}</if>
+        ORDER BY i.id DESC
+    </select>
+    <update id="deleteById">UPDATE biz_purchase_inbound SET deleted=1 WHERE id=#{id}</update>
+    <insert id="insertDetail" useGeneratedKeys="true" keyProperty="id">
+        INSERT INTO biz_purchase_inbound_detail (inbound_id, purchase_order_detail_id, product_id, quantity, price, amount, remark, deleted)
+        VALUES (#{inboundId}, #{purchaseOrderDetailId}, #{productId}, #{quantity}, #{price}, #{amount}, #{remark}, 0)
+    </insert>
+    <select id="selectDetailsByInboundId" resultType="com.erp.entity.BizPurchaseInboundDetail">
+        SELECT d.*, p.product_name, p.product_code FROM biz_purchase_inbound_detail d
+        LEFT JOIN biz_product p ON d.product_id = p.id
+        WHERE d.inbound_id=#{inboundId} AND d.deleted=0 ORDER BY d.id
+    </select>
+    <update id="deleteDetailsByInboundId">UPDATE biz_purchase_inbound_detail SET deleted=1 WHERE inbound_id=#{inboundId}</update>
+    <select id="sumTotalAmountByPurchaseOrderId" resultType="java.math.BigDecimal">
+        SELECT COALESCE(SUM(total_amount), 0) FROM biz_purchase_inbound
+        WHERE purchase_order_id = #{purchaseOrderId} AND deleted = 0 AND status = 'confirmed'
+    </select>
+</mapper>

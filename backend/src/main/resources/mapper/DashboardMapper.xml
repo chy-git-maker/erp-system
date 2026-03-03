@@ -1,0 +1,56 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.erp.mapper.DashboardMapper">
+    <!-- 销售总额：统计期内销售订单的已收货款合计（仅统计已收到货款的订单的 received_amount，与销售订单模块已收金额一致） -->
+    <select id="sumSalesAmount" resultType="java.math.BigDecimal">
+        SELECT COALESCE(SUM(received_amount), 0) FROM biz_sales_order
+        WHERE deleted = 0
+        <if test="startDate != null and startDate != ''">AND order_date &gt;= #{startDate}</if>
+        <if test="endDate != null and endDate != ''">AND order_date &lt;= #{endDate}</if>
+    </select>
+    <!-- 采购总额：统计期内采购订单的已付款合计（仅统计已付过款的订单的 paid_amount，与采购订单模块已付金额一致） -->
+    <select id="sumPurchaseAmount" resultType="java.math.BigDecimal">
+        SELECT COALESCE(SUM(paid_amount), 0) FROM biz_purchase_order
+        WHERE deleted = 0
+        <if test="startDate != null and startDate != ''">AND order_date &gt;= #{startDate}</if>
+        <if test="endDate != null and endDate != ''">AND order_date &lt;= #{endDate}</if>
+    </select>
+    <select id="sumInventoryAmount" resultType="java.math.BigDecimal">
+        SELECT COALESCE(SUM(amount), 0) FROM biz_inventory
+    </select>
+    <!-- 资金总额 = 资金账户模块下所有账号余额之和，与资金账户列表展示一致（各账户余额为流水 SUM(amount)） -->
+    <select id="sumFundBalance" resultType="java.math.BigDecimal">
+        SELECT COALESCE(SUM(f.amount), 0) FROM biz_fund_flow f
+        INNER JOIN biz_fund_account a ON a.id = f.fund_account_id AND a.deleted = 0 AND a.status = 1
+    </select>
+    <!-- 客户销售排行：按销售订单模块中对应订单已收货款汇总，与销售订单已收金额一致 -->
+    <select id="topCustomerBySales" resultType="map">
+        SELECT c.id AS customerId, c.customer_name AS customerName, COALESCE(SUM(o.received_amount), 0) AS totalAmount
+        FROM biz_customer c
+        LEFT JOIN biz_sales_order o ON o.customer_id = c.id AND o.deleted=0
+        WHERE c.deleted=0
+        GROUP BY c.id, c.customer_name
+        ORDER BY totalAmount DESC
+        LIMIT #{limit}
+    </select>
+    <!-- 销售趋势：按销售订单的订单日期汇总已收货款（received_amount），与销售总额口径一致 -->
+    <select id="salesTrend" resultType="map">
+        SELECT DATE_FORMAT(order_date, '%Y-%m-%d') AS date, COALESCE(SUM(received_amount), 0) AS amount
+        FROM biz_sales_order
+        WHERE deleted = 0
+        <if test="startDate != null and startDate != ''">AND order_date &gt;= #{startDate}</if>
+        <if test="endDate != null and endDate != ''">AND order_date &lt;= #{endDate}</if>
+        GROUP BY order_date
+        ORDER BY order_date
+    </select>
+    <!-- 采购趋势：按采购订单的订单日期汇总已付款（paid_amount），与采购总额口径一致 -->
+    <select id="purchaseTrend" resultType="map">
+        SELECT DATE_FORMAT(order_date, '%Y-%m-%d') AS date, COALESCE(SUM(paid_amount), 0) AS amount
+        FROM biz_purchase_order
+        WHERE deleted = 0
+        <if test="startDate != null and startDate != ''">AND order_date &gt;= #{startDate}</if>
+        <if test="endDate != null and endDate != ''">AND order_date &lt;= #{endDate}</if>
+        GROUP BY order_date
+        ORDER BY order_date
+    </select>
+</mapper>

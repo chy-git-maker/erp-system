@@ -1,0 +1,33 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.erp.mapper.ProductTrackingMapper">
+    <select id="selectPage" resultType="com.erp.entity.ProductTrackingRecord">
+        SELECT * FROM (
+            SELECT d.product_id AS productId, p.product_code AS productCode, p.product_name AS productName,
+                   'purchase_inbound' AS orderType, po.order_no AS purchaseOrderNo, NULL AS salesOrderNo,
+                   pi.inbound_no AS bizNo, d.quantity, d.amount, pi.inbound_date AS bizDate, w.warehouse_name AS warehouseName
+            FROM biz_purchase_inbound_detail d
+            INNER JOIN biz_purchase_inbound pi ON pi.id = d.inbound_id AND pi.deleted = 0 AND pi.status = 'confirmed'
+            LEFT JOIN biz_purchase_order po ON po.id = pi.purchase_order_id AND po.deleted = 0
+            INNER JOIN biz_product p ON p.id = d.product_id AND p.deleted = 0
+            LEFT JOIN biz_warehouse w ON w.id = pi.warehouse_id
+            WHERE d.deleted = 0
+            UNION ALL
+            SELECT d.product_id AS productId, p.product_code AS productCode, p.product_name AS productName,
+                   'sales_outbound' AS orderType, NULL AS purchaseOrderNo, so.order_no AS salesOrderNo,
+                   ob.outbound_no AS bizNo, d.quantity, d.amount, ob.outbound_date AS bizDate, w.warehouse_name AS warehouseName
+            FROM biz_sales_outbound_detail d
+            INNER JOIN biz_sales_outbound ob ON ob.id = d.outbound_id AND ob.deleted = 0 AND ob.status = 'confirmed'
+            LEFT JOIN biz_sales_order so ON so.id = ob.sales_order_id AND so.deleted = 0
+            INNER JOIN biz_product p ON p.id = d.product_id AND p.deleted = 0
+            LEFT JOIN biz_warehouse w ON w.id = ob.warehouse_id
+            WHERE d.deleted = 0
+        ) t
+        WHERE 1=1
+        <if test="productId != null">AND t.productId = #{productId}</if>
+        <if test="purchaseOrderNo != null and purchaseOrderNo != ''">AND t.purchaseOrderNo LIKE CONCAT('%', #{purchaseOrderNo}, '%')</if>
+        <if test="salesOrderNo != null and salesOrderNo != ''">AND t.salesOrderNo LIKE CONCAT('%', #{salesOrderNo}, '%')</if>
+        <if test="orderType != null and orderType != ''">AND t.orderType = #{orderType}</if>
+        ORDER BY t.bizDate DESC, t.bizNo
+    </select>
+</mapper>

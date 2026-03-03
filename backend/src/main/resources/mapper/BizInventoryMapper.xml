@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.erp.mapper.BizInventoryMapper">
+    <select id="selectPage" resultType="com.erp.entity.BizInventory">
+        SELECT i.*, w.warehouse_name, p.product_name, p.product_code, p.unit
+        FROM biz_inventory i
+        LEFT JOIN biz_warehouse w ON i.warehouse_id = w.id
+        LEFT JOIN biz_product p ON i.product_id = p.id
+        WHERE 1=1
+        <if test="warehouseId != null">AND i.warehouse_id = #{warehouseId}</if>
+        <if test="productId != null">AND i.product_id = #{productId}</if>
+        ORDER BY i.warehouse_id, i.product_id
+    </select>
+    <select id="selectByWarehouseAndProduct" resultType="com.erp.entity.BizInventory">
+        SELECT * FROM biz_inventory WHERE warehouse_id=#{warehouseId} AND product_id=#{productId} LIMIT 1
+    </select>
+    <insert id="insert" useGeneratedKeys="true" keyProperty="id">
+        INSERT INTO biz_inventory (warehouse_id, product_id, quantity, cost_price, amount, lock_quantity) VALUES (#{warehouseId}, #{productId}, #{quantity}, #{costPrice}, #{amount}, #{lockQuantity})
+    </insert>
+    <update id="updateById">
+        UPDATE biz_inventory SET quantity=#{quantity}, cost_price=#{costPrice}, amount=#{amount}, lock_quantity=#{lockQuantity}, update_time=NOW() WHERE id=#{id}
+    </update>
+</mapper>

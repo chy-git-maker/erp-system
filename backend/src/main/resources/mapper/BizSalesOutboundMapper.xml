@@ -1,0 +1,54 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.erp.mapper.BizSalesOutboundMapper">
+    <resultMap id="BaseResultMap" type="com.erp.entity.BizSalesOutbound">
+        <id column="id" property="id"/>
+        <result column="outbound_no" property="outboundNo"/>
+        <result column="sales_order_id" property="salesOrderId"/>
+        <result column="customer_id" property="customerId"/>
+        <result column="warehouse_id" property="warehouseId"/>
+        <result column="outbound_date" property="outboundDate"/>
+        <result column="total_amount" property="totalAmount"/>
+        <result column="status" property="status"/>
+        <result column="remark" property="remark"/>
+        <result column="customer_name" property="customerName"/>
+        <result column="warehouse_name" property="warehouseName"/>
+    </resultMap>
+    <insert id="insert" useGeneratedKeys="true" keyProperty="id">
+        INSERT INTO biz_sales_outbound (outbound_no, sales_order_id, customer_id, warehouse_id, outbound_date, total_amount, status, remark, create_by, deleted)
+        VALUES (#{outboundNo}, #{salesOrderId}, #{customerId}, #{warehouseId}, #{outboundDate}, #{totalAmount}, #{status}, #{remark}, #{createBy}, 0)
+    </insert>
+    <update id="updateById">
+        UPDATE biz_sales_outbound SET customer_id=#{customerId}, warehouse_id=#{warehouseId}, outbound_date=#{outboundDate}, total_amount=#{totalAmount}, status=#{status}, remark=#{remark}, update_by=#{updateBy}, update_time=NOW() WHERE id=#{id} AND deleted=0
+    </update>
+    <select id="selectById" resultMap="BaseResultMap">
+        SELECT o.*, c.customer_name, w.warehouse_name FROM biz_sales_outbound o
+        LEFT JOIN biz_customer c ON o.customer_id = c.id
+        LEFT JOIN biz_warehouse w ON o.warehouse_id = w.id
+        WHERE o.id=#{id} AND o.deleted=0
+    </select>
+    <select id="selectPage" resultMap="BaseResultMap">
+        SELECT o.*, c.customer_name, w.warehouse_name FROM biz_sales_outbound o
+        LEFT JOIN biz_customer c ON o.customer_id = c.id
+        LEFT JOIN biz_warehouse w ON o.warehouse_id = w.id
+        WHERE o.deleted=0
+        <if test="outboundNo != null and outboundNo != ''">AND o.outbound_no LIKE CONCAT('%',#{outboundNo},'%')</if>
+        <if test="customerId != null">AND o.customer_id=#{customerId}</if>
+        <if test="status != null and status != ''">AND o.status=#{status}</if>
+        ORDER BY o.id DESC
+    </select>
+    <select id="countConfirmedBySalesOrderId" resultType="int">
+        SELECT COUNT(1) FROM biz_sales_outbound WHERE sales_order_id=#{salesOrderId} AND status='confirmed' AND deleted=0
+    </select>
+    <update id="deleteById">UPDATE biz_sales_outbound SET deleted=1 WHERE id=#{id}</update>
+    <insert id="insertDetail" useGeneratedKeys="true" keyProperty="id">
+        INSERT INTO biz_sales_outbound_detail (outbound_id, sales_order_detail_id, product_id, quantity, price, amount, remark, deleted)
+        VALUES (#{outboundId}, #{salesOrderDetailId}, #{productId}, #{quantity}, #{price}, #{amount}, #{remark}, 0)
+    </insert>
+    <select id="selectDetailsByOutboundId" resultType="com.erp.entity.BizSalesOutboundDetail">
+        SELECT d.*, p.product_name, p.product_code FROM biz_sales_outbound_detail d
+        LEFT JOIN biz_product p ON d.product_id = p.id
+        WHERE d.outbound_id=#{outboundId} AND d.deleted=0 ORDER BY d.id
+    </select>
+    <update id="deleteDetailsByOutboundId">UPDATE biz_sales_outbound_detail SET deleted=1 WHERE outbound_id=#{outboundId}</update>
+</mapper>

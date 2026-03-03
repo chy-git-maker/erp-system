@@ -1,0 +1,48 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.erp.mapper.BizSalesReceiptMapper">
+    <resultMap id="BaseResultMap" type="com.erp.entity.BizSalesReceipt">
+        <id column="id" property="id"/>
+        <result column="receipt_no" property="receiptNo"/>
+        <result column="customer_id" property="customerId"/>
+        <result column="receipt_date" property="receiptDate"/>
+        <result column="amount" property="amount"/>
+        <result column="fund_account_id" property="fundAccountId"/>
+        <result column="sales_order_ids" property="salesOrderIds"/>
+        <result column="status" property="status"/>
+        <result column="remark" property="remark"/>
+        <result column="customer_name" property="customerName"/>
+        <result column="account_name" property="accountName"/>
+    </resultMap>
+    <insert id="insert" useGeneratedKeys="true" keyProperty="id">
+        INSERT INTO biz_sales_receipt (receipt_no, customer_id, receipt_date, amount, fund_account_id, sales_order_ids, status, remark, create_by, deleted)
+        VALUES (#{receiptNo}, #{customerId}, #{receiptDate}, #{amount}, #{fundAccountId}, #{salesOrderIds}, #{status}, #{remark}, #{createBy}, 0)
+    </insert>
+    <update id="updateById">
+        UPDATE biz_sales_receipt SET customer_id=#{customerId}, receipt_date=#{receiptDate}, amount=#{amount}, fund_account_id=#{fundAccountId}, sales_order_ids=#{salesOrderIds}, status=#{status}, remark=#{remark}, update_by=#{updateBy}, update_time=NOW() WHERE id=#{id} AND deleted=0
+    </update>
+    <select id="selectById" resultMap="BaseResultMap">
+        SELECT r.*, c.customer_name, f.account_name FROM biz_sales_receipt r
+        LEFT JOIN biz_customer c ON r.customer_id = c.id
+        LEFT JOIN biz_fund_account f ON r.fund_account_id = f.id
+        WHERE r.id=#{id} AND r.deleted=0
+    </select>
+    <select id="selectPage" resultMap="BaseResultMap">
+        SELECT r.*, c.customer_name, f.account_name FROM biz_sales_receipt r
+        LEFT JOIN biz_customer c ON r.customer_id = c.id
+        LEFT JOIN biz_fund_account f ON r.fund_account_id = f.id
+        WHERE r.deleted=0
+        <if test="receiptNo != null and receiptNo != ''">AND r.receipt_no LIKE CONCAT('%',#{receiptNo},'%')</if>
+        <if test="customerId != null">AND r.customer_id=#{customerId}</if>
+        <if test="status != null and status != ''">AND r.status=#{status}</if>
+        ORDER BY r.id DESC
+    </select>
+    <select id="selectAllConfirmed" resultMap="BaseResultMap">
+        SELECT r.*, c.customer_name, f.account_name FROM biz_sales_receipt r
+        LEFT JOIN biz_customer c ON r.customer_id = c.id
+        LEFT JOIN biz_fund_account f ON r.fund_account_id = f.id
+        WHERE r.deleted=0 AND r.status='confirmed'
+        ORDER BY r.receipt_date, r.id
+    </select>
+    <update id="deleteById">UPDATE biz_sales_receipt SET deleted=1 WHERE id=#{id}</update>
+</mapper>

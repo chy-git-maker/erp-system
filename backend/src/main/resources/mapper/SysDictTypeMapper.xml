@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.erp.mapper.SysDictTypeMapper">
+    <insert id="insert" useGeneratedKeys="true" keyProperty="id">
+        INSERT INTO sys_dict_type (dict_type, dict_name, status, remark) VALUES (#{dictType}, #{dictName}, #{status}, #{remark})
+    </insert>
+    <update id="updateById">
+        UPDATE sys_dict_type SET dict_type=#{dictType}, dict_name=#{dictName}, status=#{status}, remark=#{remark}, update_time=NOW() WHERE id=#{id} AND deleted=0
+    </update>
+    <select id="selectById" resultType="com.erp.entity.SysDictType">
+        SELECT * FROM sys_dict_type WHERE id=#{id} AND deleted=0
+    </select>
+    <select id="selectAll" resultType="com.erp.entity.SysDictType">
+        SELECT * FROM sys_dict_type WHERE deleted=0
+        <if test="dictType != null and dictType != ''">AND dict_type LIKE CONCAT('%',#{dictType},'%')</if>
+        <if test="dictName != null and dictName != ''">AND dict_name LIKE CONCAT('%',#{dictName},'%')</if>
+        <if test="status != null">AND status=#{status}</if>
+        ORDER BY id
+    </select>
+    <update id="deleteById">UPDATE sys_dict_type SET deleted=1 WHERE id=#{id}</update>
+</mapper>

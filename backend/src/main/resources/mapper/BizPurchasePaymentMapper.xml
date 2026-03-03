@@ -1,0 +1,51 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.erp.mapper.BizPurchasePaymentMapper">
+    <resultMap id="BaseResultMap" type="com.erp.entity.BizPurchasePayment">
+        <id column="id" property="id"/>
+        <result column="payment_no" property="paymentNo"/>
+        <result column="supplier_id" property="supplierId"/>
+        <result column="payment_date" property="paymentDate"/>
+        <result column="amount" property="amount"/>
+        <result column="fund_account_id" property="fundAccountId"/>
+        <result column="purchase_order_ids" property="purchaseOrderIds"/>
+        <result column="status" property="status"/>
+        <result column="remark" property="remark"/>
+        <result column="supplier_name" property="supplierName"/>
+        <result column="account_name" property="accountName"/>
+    </resultMap>
+    <insert id="insert" useGeneratedKeys="true" keyProperty="id">
+        INSERT INTO biz_purchase_payment (payment_no, supplier_id, payment_date, amount, fund_account_id, purchase_order_ids, status, remark, create_by, deleted)
+        VALUES (#{paymentNo}, #{supplierId}, #{paymentDate}, #{amount}, #{fundAccountId}, #{purchaseOrderIds}, #{status}, #{remark}, #{createBy}, 0)
+    </insert>
+    <update id="updateById">
+        UPDATE biz_purchase_payment SET supplier_id=#{supplierId}, payment_date=#{paymentDate}, amount=#{amount}, fund_account_id=#{fundAccountId}, purchase_order_ids=#{purchaseOrderIds}, status=#{status}, remark=#{remark}, update_by=#{updateBy}, update_time=NOW() WHERE id=#{id} AND deleted=0
+    </update>
+    <select id="selectById" resultMap="BaseResultMap">
+        SELECT p.*, s.supplier_name, f.account_name FROM biz_purchase_payment p
+        LEFT JOIN biz_supplier s ON p.supplier_id = s.id
+        LEFT JOIN biz_fund_account f ON p.fund_account_id = f.id
+        WHERE p.id=#{id} AND p.deleted=0
+    </select>
+    <select id="selectPage" resultMap="BaseResultMap">
+        SELECT p.*, s.supplier_name, f.account_name FROM biz_purchase_payment p
+        LEFT JOIN biz_supplier s ON p.supplier_id = s.id
+        LEFT JOIN biz_fund_account f ON p.fund_account_id = f.id
+        WHERE p.deleted=0
+        AND (p.purchase_order_ids IS NULL OR p.purchase_order_ids = '' OR NOT EXISTS (
+            SELECT 1 FROM biz_purchase_order o WHERE FIND_IN_SET(o.id, p.purchase_order_ids) > 0 AND o.deleted = 0 AND (o.paid_amount IS NULL OR o.paid_amount &lt;= 0)
+        ))
+        <if test="paymentNo != null and paymentNo != ''">AND p.payment_no = #{paymentNo}</if>
+        <if test="supplierId != null">AND p.supplier_id = #{supplierId}</if>
+        <if test="status != null and status != ''">AND p.status = #{status}</if>
+        ORDER BY p.id DESC
+    </select>
+    <select id="selectAllConfirmed" resultMap="BaseResultMap">
+        SELECT p.*, s.supplier_name, f.account_name FROM biz_purchase_payment p
+        LEFT JOIN biz_supplier s ON p.supplier_id = s.id
+        LEFT JOIN biz_fund_account f ON p.fund_account_id = f.id
+        WHERE p.deleted=0 AND p.status='confirmed'
+        ORDER BY p.payment_date, p.id
+    </select>
+    <update id="deleteById">UPDATE biz_purchase_payment SET deleted=1 WHERE id=#{id}</update>
+</mapper>

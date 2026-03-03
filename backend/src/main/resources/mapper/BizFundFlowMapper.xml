@@ -1,0 +1,34 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.erp.mapper.BizFundFlowMapper">
+    <insert id="insert" useGeneratedKeys="true" keyProperty="id">
+        INSERT INTO biz_fund_flow (flow_no, fund_account_id, flow_type, amount, balance_after, biz_type, biz_no, biz_id, opposite_account_id, flow_date, remark, create_by)
+        VALUES (#{flowNo}, #{fundAccountId}, #{flowType}, #{amount}, #{balanceAfter}, #{bizType}, #{bizNo}, #{bizId}, #{oppositeAccountId}, #{flowDate}, #{remark}, #{createBy})
+    </insert>
+    <!-- 变动后余额按该账户流水顺序动态计算（SUM(amount) 累计），不依赖存储值，金额修改后也正确 -->
+    <select id="selectPage" resultType="com.erp.entity.BizFundFlow">
+        SELECT f.id, f.flow_no, f.fund_account_id, f.flow_type, f.amount,
+        SUM(f.amount) OVER (PARTITION BY f.fund_account_id ORDER BY f.flow_date, f.id) AS balance_after,
+        f.biz_type, f.biz_no, f.biz_id, f.opposite_account_id, f.flow_date, f.remark, f.create_by, f.create_time,
+        a.account_name AS accountName,
+        (CASE
+            WHEN f.flow_type = 'purchase_payment' THEN (SELECT GROUP_CONCAT(po.order_no ORDER BY po.id) FROM biz_purchase_payment pp INNER JOIN biz_purchase_order po ON FIND_IN_SET(po.id, REPLACE(IFNULL(pp.purchase_order_ids,''), ' ', '')) AND po.deleted = 0 WHERE pp.id = f.biz_id AND pp.deleted = 0)
+            WHEN f.flow_type = 'sales_receipt' THEN (SELECT GROUP_CONCAT(so.order_no ORDER BY so.id) FROM biz_sales_receipt sr INNER JOIN biz_sales_order so ON FIND_IN_SET(so.id, REPLACE(IFNULL(sr.sales_order_ids,''), ' ', '')) AND so.deleted = 0 WHERE sr.id = f.biz_id AND sr.deleted = 0)
+            ELSE NULL END) AS relatedOrderNo
+        FROM biz_fund_flow f
+        LEFT JOIN biz_fund_account a ON f.fund_account_id = a.id
+        WHERE 1=1
+        <if test="fundAccountId != null">AND f.fund_account_id = #{fundAccountId}</if>
+        <if test="flowType != null and flowType != ''">AND f.flow_type = #{flowType}</if>
+        <if test="relatedOrderNo != null and relatedOrderNo != ''">
+            AND ((f.flow_type = 'purchase_payment' AND EXISTS (SELECT 1 FROM biz_purchase_payment pp INNER JOIN biz_purchase_order po ON FIND_IN_SET(po.id, REPLACE(IFNULL(pp.purchase_order_ids,''), ' ', '')) AND po.deleted = 0 WHERE pp.id = f.biz_id AND pp.deleted = 0 AND po.order_no = #{relatedOrderNo}))
+            OR (f.flow_type = 'sales_receipt' AND EXISTS (SELECT 1 FROM biz_sales_receipt sr INNER JOIN biz_sales_order so ON FIND_IN_SET(so.id, REPLACE(IFNULL(sr.sales_order_ids,''), ' ', '')) AND so.deleted = 0 WHERE sr.id = f.biz_id AND sr.deleted = 0 AND so.order_no = #{relatedOrderNo})))
+        </if>
+        ORDER BY f.id DESC
+    </select>
+    <delete id="deleteAll">DELETE FROM biz_fund_flow</delete>
+    <!-- 按账户汇总流水：收到减支出 = SUM(amount)，与资金流水模块一致 -->
+    <select id="sumAmountByAccountId" resultType="java.math.BigDecimal">
+        SELECT COALESCE(SUM(amount), 0) FROM biz_fund_flow WHERE fund_account_id = #{fundAccountId}
+    </select>
+</mapper>

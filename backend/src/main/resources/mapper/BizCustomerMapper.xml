@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.erp.mapper.BizCustomerMapper">
+    <insert id="insert" useGeneratedKeys="true" keyProperty="id">
+        INSERT INTO biz_customer (customer_code, customer_name, short_name, contact, phone, address, tax_no, bank_name, bank_account, salesman_id, status, remark, create_by, deleted)
+        VALUES (#{customerCode}, #{customerName}, #{shortName}, #{contact}, #{phone}, #{address}, #{taxNo}, #{bankName}, #{bankAccount}, #{salesmanId}, #{status}, #{remark}, #{createBy}, 0)
+    </insert>
+    <update id="updateById">
+        UPDATE biz_customer SET customer_name=#{customerName}, short_name=#{shortName}, contact=#{contact}, phone=#{phone}, address=#{address}, tax_no=#{taxNo}, bank_name=#{bankName}, bank_account=#{bankAccount}, salesman_id=#{salesmanId}, status=#{status}, remark=#{remark}, update_by=#{updateBy}, update_time=NOW() WHERE id=#{id} AND deleted=0
+    </update>
+    <select id="selectById" resultType="com.erp.entity.BizCustomer">SELECT * FROM biz_customer WHERE id=#{id} AND deleted=0</select>
+    <select id="selectPage" resultType="com.erp.entity.BizCustomer">
+        SELECT * FROM biz_customer WHERE deleted=0
+        <if test="customerCode != null and customerCode != ''">AND customer_code LIKE CONCAT('%',#{customerCode},'%')</if>
+        <if test="customerName != null and customerName != ''">AND customer_name LIKE CONCAT('%',#{customerName},'%')</if>
+        <if test="salesmanId != null">AND salesman_id=#{salesmanId}</if>
+        <if test="status != null">AND status=#{status}</if>
+        ORDER BY id DESC
+    </select>
+    <update id="deleteById">UPDATE biz_customer SET deleted=1 WHERE id=#{id}</update>
+</mapper>

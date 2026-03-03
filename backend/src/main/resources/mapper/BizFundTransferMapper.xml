@@ -1,0 +1,49 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.erp.mapper.BizFundTransferMapper">
+    <resultMap id="BaseResultMap" type="com.erp.entity.BizFundTransfer">
+        <id column="id" property="id"/>
+        <result column="transfer_no" property="transferNo"/>
+        <result column="out_account_id" property="outAccountId"/>
+        <result column="in_account_id" property="inAccountId"/>
+        <result column="amount" property="amount"/>
+        <result column="transfer_date" property="transferDate"/>
+        <result column="status" property="status"/>
+        <result column="remark" property="remark"/>
+        <result column="out_account_name" property="outAccountName"/>
+        <result column="in_account_name" property="inAccountName"/>
+    </resultMap>
+    <insert id="insert" useGeneratedKeys="true" keyProperty="id">
+        INSERT INTO biz_fund_transfer (transfer_no, out_account_id, in_account_id, amount, transfer_date, status, remark, create_by, deleted)
+        VALUES (#{transferNo}, #{outAccountId}, #{inAccountId}, #{amount}, #{transferDate}, #{status}, #{remark}, #{createBy}, 0)
+    </insert>
+    <update id="updateById">
+        UPDATE biz_fund_transfer SET out_account_id=#{outAccountId}, in_account_id=#{inAccountId}, amount=#{amount}, transfer_date=#{transferDate}, status=#{status}, remark=#{remark}, update_time=NOW() WHERE id=#{id} AND deleted=0
+    </update>
+    <select id="selectById" resultMap="BaseResultMap">
+        SELECT t.*, o.account_name AS out_account_name, i.account_name AS in_account_name
+        FROM biz_fund_transfer t
+        LEFT JOIN biz_fund_account o ON t.out_account_id = o.id
+        LEFT JOIN biz_fund_account i ON t.in_account_id = i.id
+        WHERE t.id=#{id} AND t.deleted=0
+    </select>
+    <select id="selectPage" resultMap="BaseResultMap">
+        SELECT t.*, o.account_name AS out_account_name, i.account_name AS in_account_name
+        FROM biz_fund_transfer t
+        LEFT JOIN biz_fund_account o ON t.out_account_id = o.id
+        LEFT JOIN biz_fund_account i ON t.in_account_id = i.id
+        WHERE t.deleted=0
+        <if test="transferNo != null and transferNo != ''">AND t.transfer_no LIKE CONCAT('%',#{transferNo},'%')</if>
+        <if test="status != null and status != ''">AND t.status=#{status}</if>
+        ORDER BY t.id DESC
+    </select>
+    <select id="selectAllConfirmed" resultMap="BaseResultMap">
+        SELECT t.*, o.account_name AS out_account_name, i.account_name AS in_account_name
+        FROM biz_fund_transfer t
+        LEFT JOIN biz_fund_account o ON t.out_account_id = o.id
+        LEFT JOIN biz_fund_account i ON t.in_account_id = i.id
+        WHERE t.deleted=0 AND t.status='confirmed'
+        ORDER BY t.transfer_date, t.id
+    </select>
+    <update id="deleteById">UPDATE biz_fund_transfer SET deleted=1 WHERE id=#{id}</update>
+</mapper>

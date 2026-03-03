@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.erp.mapper.BizWarehouseMapper">
+    <insert id="insert" useGeneratedKeys="true" keyProperty="id">
+        INSERT INTO biz_warehouse (warehouse_code, warehouse_name, address, keeper_id, status, remark, create_by, deleted)
+        VALUES (#{warehouseCode}, #{warehouseName}, #{address}, #{keeperId}, #{status}, #{remark}, #{createBy}, 0)
+    </insert>
+    <update id="updateById">
+        UPDATE biz_warehouse SET warehouse_name=#{warehouseName}, address=#{address}, keeper_id=#{keeperId}, status=#{status}, remark=#{remark}, update_by=#{updateBy}, update_time=NOW() WHERE id=#{id} AND deleted=0
+    </update>
+    <select id="selectById" resultType="com.erp.entity.BizWarehouse">SELECT * FROM biz_warehouse WHERE id=#{id} AND deleted=0</select>
+    <select id="selectPage" resultType="com.erp.entity.BizWarehouse">
+        SELECT * FROM biz_warehouse WHERE deleted=0
+        <if test="warehouseCode != null and warehouseCode != ''">AND warehouse_code LIKE CONCAT('%',#{warehouseCode},'%')</if>
+        <if test="warehouseName != null and warehouseName != ''">AND warehouse_name LIKE CONCAT('%',#{warehouseName},'%')</if>
+        <if test="status != null">AND status=#{status}</if>
+        ORDER BY id DESC
+    </select>
+    <select id="selectAll" resultType="com.erp.entity.BizWarehouse">SELECT * FROM biz_warehouse WHERE deleted=0 AND status=1 ORDER BY id</select>
+    <update id="deleteById">UPDATE biz_warehouse SET deleted=1 WHERE id=#{id}</update>
+</mapper>

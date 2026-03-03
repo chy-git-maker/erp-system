@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.erp.mapper.BizProductCategoryMapper">
+    <insert id="insert" useGeneratedKeys="true" keyProperty="id">
+        INSERT INTO biz_product_category (parent_id, category_name, sort_order, status) VALUES (#{parentId}, #{categoryName}, #{sortOrder}, #{status})
+    </insert>
+    <update id="updateById">
+        UPDATE biz_product_category SET category_name=#{categoryName}, sort_order=#{sortOrder}, status=#{status}, update_time=NOW() WHERE id=#{id} AND deleted=0
+    </update>
+    <select id="selectById" resultType="com.erp.entity.BizProductCategory">SELECT * FROM biz_product_category WHERE id=#{id} AND deleted=0</select>
+    <select id="selectByParentId" resultType="com.erp.entity.BizProductCategory">SELECT * FROM biz_product_category WHERE parent_id=#{parentId} AND deleted=0 ORDER BY sort_order, id</select>
+    <select id="selectAll" resultType="com.erp.entity.BizProductCategory">
+        SELECT * FROM biz_product_category WHERE deleted=0
+        <if test="categoryName != null and categoryName != ''">AND category_name LIKE CONCAT('%',#{categoryName},'%')</if>
+        <if test="status != null">AND status=#{status}</if>
+        ORDER BY sort_order, id
+    </select>
+    <select id="countByParentIdAndName" resultType="int">
+        SELECT COUNT(1) FROM biz_product_category WHERE deleted=0 AND parent_id = #{parentId} AND category_name = #{categoryName}
+        <if test="excludeId != null">AND id != #{excludeId}</if>
+    </select>
+    <select id="countByParentId" resultType="int">
+        SELECT COUNT(1) FROM biz_product_category WHERE deleted=0 AND parent_id = #{parentId}
+    </select>
+    <update id="deleteById">UPDATE biz_product_category SET deleted=1 WHERE id=#{id}</update>
+</mapper>

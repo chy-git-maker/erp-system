@@ -1,0 +1,59 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.erp.mapper.BizSalesOrderMapper">
+    <resultMap id="BaseResultMap" type="com.erp.entity.BizSalesOrder">
+        <id column="id" property="id"/>
+        <result column="order_no" property="orderNo"/>
+        <result column="customer_id" property="customerId"/>
+        <result column="warehouse_id" property="warehouseId"/>
+        <result column="order_date" property="orderDate"/>
+        <result column="total_amount" property="totalAmount"/>
+        <result column="received_amount" property="receivedAmount"/>
+        <result column="status" property="status"/>
+        <result column="remark" property="remark"/>
+        <result column="customer_name" property="customerName"/>
+        <result column="warehouse_name" property="warehouseName"/>
+    </resultMap>
+    <insert id="insert" useGeneratedKeys="true" keyProperty="id">
+        INSERT INTO biz_sales_order (order_no, customer_id, warehouse_id, order_date, total_amount, received_amount, status, remark, create_by, deleted)
+        VALUES (#{orderNo}, #{customerId}, #{warehouseId}, #{orderDate}, #{totalAmount}, #{receivedAmount}, #{status}, #{remark}, #{createBy}, 0)
+    </insert>
+    <update id="updateById">
+        UPDATE biz_sales_order SET customer_id=#{customerId}, warehouse_id=#{warehouseId}, order_date=#{orderDate}, total_amount=#{totalAmount}, received_amount=#{receivedAmount}, status=#{status}, remark=#{remark}, update_by=#{updateBy}, update_time=NOW() WHERE id=#{id} AND deleted=0
+    </update>
+    <update id="updateStatus">
+        UPDATE biz_sales_order SET status=#{status}, update_by=#{updateBy}, update_time=NOW() WHERE id=#{id} AND deleted=0
+    </update>
+    <select id="selectById" resultMap="BaseResultMap">
+        SELECT o.*, c.customer_name, w.warehouse_name FROM biz_sales_order o
+        LEFT JOIN biz_customer c ON o.customer_id = c.id
+        LEFT JOIN biz_warehouse w ON o.warehouse_id = w.id
+        WHERE o.id=#{id} AND o.deleted=0
+    </select>
+    <select id="selectPage" resultMap="BaseResultMap">
+        SELECT o.*, c.customer_name, w.warehouse_name FROM biz_sales_order o
+        LEFT JOIN biz_customer c ON o.customer_id = c.id
+        LEFT JOIN biz_warehouse w ON o.warehouse_id = w.id
+        WHERE o.deleted=0
+        <if test="orderNo != null and orderNo != ''">AND o.order_no LIKE CONCAT('%',#{orderNo},'%')</if>
+        <if test="customerId != null">AND o.customer_id=#{customerId}</if>
+        <if test="status != null and status != ''">AND o.status=#{status}</if>
+        <if test="paidOnly == true">AND (o.received_amount IS NOT NULL AND o.received_amount >= o.total_amount)</if>
+        <if test="outboundConfirmedOnly == true">AND EXISTS (SELECT 1 FROM biz_sales_outbound ob WHERE ob.sales_order_id = o.id AND ob.deleted = 0 AND ob.status = 'confirmed')</if>
+        ORDER BY o.id DESC
+    </select>
+    <update id="addReceivedAmount">
+        UPDATE biz_sales_order SET received_amount = COALESCE(received_amount,0) + #{amount} WHERE id = #{orderId} AND deleted = 0
+    </update>
+    <update id="deleteById">UPDATE biz_sales_order SET deleted=1 WHERE id=#{id}</update>
+    <insert id="insertDetail" useGeneratedKeys="true" keyProperty="id">
+        INSERT INTO biz_sales_order_detail (order_id, product_id, quantity, outbound_quantity, price, amount, remark, deleted)
+        VALUES (#{orderId}, #{productId}, #{quantity}, #{outboundQuantity}, #{price}, #{amount}, #{remark}, 0)
+    </insert>
+    <select id="selectDetailsByOrderId" resultType="com.erp.entity.BizSalesOrderDetail">
+        SELECT d.*, p.product_name, p.product_code, p.unit FROM biz_sales_order_detail d
+        LEFT JOIN biz_product p ON d.product_id = p.id
+        WHERE d.order_id=#{orderId} AND d.deleted=0 ORDER BY d.id
+    </select>
+    <update id="deleteDetailsByOrderId">UPDATE biz_sales_order_detail SET deleted=1 WHERE order_id=#{orderId}</update>
+</mapper>
